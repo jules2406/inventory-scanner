@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Scanner</title>
+
+  <link rel="manifest" href="manifest.json">
+  <script src="https://unpkg.com/@zxing/browser@latest"></script>
+
+  <style>
+    body { font-family: Arial; text-align: center; padding: 20px; }
+    video { width: 100%; max-width: 500px; border-radius: 10px; }
+    #status { margin-top: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h2>Inventory Scanner</h2>
+<video id="video" autoplay></video>
+<div id="status">Ready</div>
+
+<script>
+const scriptURL = "https://script.google.com/macros/s/AKfycbyBE9626LvfTzyW_sOVhfl6L0nDivru7hA0KRTyUC3CpgarfAZFpNK5xyvl8niGmstd/exec";
+const codeReader = new ZXing.BrowserMultiFormatReader();
+
+async function handleScan(code) {
+  document.getElementById('status').innerHTML = 'Scanned: ' + code;
+
+  try {
+    await fetch(scriptURL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        barcode: code,
+        quantity: 1,
+        user: 'Worker'
+      })
+    });
+    document.getElementById('status').innerHTML = 'Uploaded ✔';
+  } catch (e) {
+    console.error(e);
+    document.getElementById('status').innerHTML = 'Upload failed';
+  }
+
+  setTimeout(() => {
+    document.getElementById('status').innerHTML = 'Ready';
+  }, 1000);
+}
+
+function startScanner() {
+  codeReader.decodeFromVideoDevice(null, 'video', (result, err) => {
+    if (result) {
+      const code = result.text;
+      handleScan(code);
+    }
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+
+startScanner();
+</script>
+
+</body>
+</html>
+
